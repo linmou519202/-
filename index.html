@@ -1,0 +1,1827 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>再生能源憑證設備現場查核紀錄表 - 報告產生器</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Microsoft JhengHei','微軟正黑體',Arial,sans-serif; background:#f0f4f8; color:#2d3748; font-size:14px; }
+
+.header { background:linear-gradient(135deg,#1a5276,#2980b9); color:white; padding:20px 30px; display:flex; align-items:center; gap:15px; box-shadow:0 2px 10px rgba(0,0,0,0.2); }
+.header h1 { font-size:20px; font-weight:bold; }
+.header p { font-size:13px; opacity:.85; margin-top:4px; }
+.icon { font-size:36px; }
+
+.tabs { background:#1a5276; padding:0 20px; display:flex; gap:2px; overflow-x:auto; }
+.tab-btn { background:none; border:none; color:rgba(255,255,255,.65); padding:12px 18px; cursor:pointer; font-size:13px; font-family:inherit; white-space:nowrap; border-bottom:3px solid transparent; transition:all .2s; }
+.tab-btn:hover { color:white; }
+.tab-btn.active { color:white; border-bottom-color:#f39c12; background:rgba(255,255,255,.08); }
+
+.content { max-width:980px; margin:0 auto; padding:20px; }
+.tab-panel { display:none; }
+.tab-panel.active { display:block; }
+
+.section { background:white; border-radius:10px; padding:20px 24px; margin-bottom:16px; box-shadow:0 1px 4px rgba(0,0,0,.08); border-left:4px solid #2980b9; }
+.section h2 { font-size:15px; font-weight:bold; color:#1a5276; margin-bottom:16px; padding-bottom:8px; border-bottom:1px solid #e2e8f0; }
+
+.form-row { display:flex; gap:14px; margin-bottom:12px; flex-wrap:wrap; }
+.form-group { flex:1; min-width:180px; display:flex; flex-direction:column; gap:4px; }
+.form-group.full { flex:0 0 100%; }
+.form-group label { font-size:12px; font-weight:bold; color:#4a5568; }
+.form-group label .req { color:#e74c3c; }
+input[type=text],input[type=number],textarea,select { width:100%; padding:8px 10px; border:1px solid #cbd5e0; border-radius:6px; font-family:inherit; font-size:13px; color:#2d3748; transition:border-color .2s; background:#f7fafc; }
+input:focus,textarea:focus,select:focus { outline:none; border-color:#2980b9; background:white; box-shadow:0 0 0 3px rgba(41,128,185,.12); }
+textarea { resize:vertical; min-height:70px; }
+.radio-group,.check-group { display:flex; gap:16px; flex-wrap:wrap; align-items:center; padding:6px 0; }
+.radio-group label,.check-group label { display:flex; align-items:center; gap:5px; font-weight:normal; cursor:pointer; }
+
+/* Equipment master item */
+.eq-item { background:white; border:2px solid #2980b9; border-radius:12px; margin-bottom:18px; overflow:hidden; box-shadow:0 2px 10px rgba(41,128,185,.12); }
+.eq-item-header { background:linear-gradient(135deg,#1a5276,#2980b9); color:white; padding:14px 18px; display:flex; align-items:center; justify-content:space-between; cursor:pointer; user-select:none; }
+.eq-item-num { font-size:16px; font-weight:bold; }
+.eq-item-summary { font-size:12px; opacity:.85; margin-left:10px; }
+.eq-item-toggle { font-size:12px; background:rgba(255,255,255,.15); padding:3px 10px; border-radius:4px; flex-shrink:0; }
+.eq-item-remove { background:rgba(231,76,60,.8); border:none; color:white; border-radius:4px; padding:4px 10px; cursor:pointer; font-size:12px; font-family:inherit; flex-shrink:0; }
+.eq-item-remove:hover { background:#e74c3c; }
+.eq-item-body { padding:18px 20px; }
+
+/* Equipment subsections */
+.eq-section { border-top:1px dashed #e2e8f0; padding-top:14px; margin-top:14px; }
+.eq-section:first-child { border-top:none; padding-top:0; margin-top:0; }
+.eq-section-title { font-size:13px; font-weight:bold; color:#1a5276; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.eq-section-icon { font-size:15px; }
+
+/* Sub-items (panel specs, inverters within equipment item) */
+.sub-list { display:flex; flex-direction:column; gap:8px; margin-bottom:8px; }
+.sub-item { background:#f0f7ff; border:1px solid #bee3f8; border-radius:7px; padding:10px 13px; position:relative; }
+.sub-item-header { font-size:11px; font-weight:bold; color:#2b6cb0; margin-bottom:8px; }
+.btn-sub-remove { position:absolute; top:8px; right:8px; background:#fed7d7; color:#c53030; border:none; border-radius:4px; padding:2px 7px; cursor:pointer; font-size:11px; }
+.btn-sub-remove:hover { background:#fc8181; }
+.btn-sub-add { background:#f0fff4; color:#276749; border:1px dashed #9ae6b4; border-radius:5px; padding:6px 14px; cursor:pointer; font-size:12px; font-family:inherit; transition:background .2s; white-space:nowrap; flex-shrink:0; }
+.btn-sub-add:hover { background:#c6f6d5; }
+
+/* Inverter change box */
+.inv-change-box { display:none; background:#fffde7; border:1px solid #f9a825; border-radius:6px; padding:12px; margin-top:8px; }
+
+/* Add button */
+.btn-add-eq { background:#ebf8ff; color:#2b6cb0; border:2px dashed #90cdf4; border-radius:8px; padding:14px 20px; cursor:pointer; font-size:14px; width:100%; font-family:inherit; transition:background .2s; font-weight:bold; }
+.btn-add-eq:hover { background:#bee3f8; }
+
+/* Bottom bar */
+.bottom-bar { position:sticky; bottom:0; background:white; border-top:1px solid #e2e8f0; padding:14px 20px; display:flex; justify-content:space-between; align-items:center; box-shadow:0 -2px 10px rgba(0,0,0,.08); z-index:100; }
+.nav-btns { display:flex; gap:10px; }
+.btn-prev,.btn-next { padding:10px 20px; border:none; border-radius:6px; cursor:pointer; font-size:13px; font-family:inherit; font-weight:bold; transition:all .2s; }
+.btn-prev { background:#e2e8f0; color:#4a5568; }
+.btn-prev:hover { background:#cbd5e0; }
+.btn-next { background:#2980b9; color:white; }
+.btn-next:hover { background:#1a6fa8; }
+.btn-generate { background:linear-gradient(135deg,#27ae60,#2ecc71); color:white; border:none; border-radius:8px; padding:12px 28px; font-size:15px; font-weight:bold; cursor:pointer; font-family:inherit; transition:all .2s; box-shadow:0 2px 8px rgba(39,174,96,.3); }
+.btn-generate:hover { transform:translateY(-1px); box-shadow:0 4px 12px rgba(39,174,96,.4); }
+.btn-generate:disabled { background:#a0aec0; cursor:not-allowed; transform:none; box-shadow:none; }
+
+/* Progress */
+.progress-bar { display:flex; gap:6px; align-items:center; }
+.progress-dot { width:10px; height:10px; border-radius:50%; background:#cbd5e0; transition:background .2s; }
+.progress-dot.done { background:#27ae60; }
+.progress-dot.current { background:#2980b9; width:14px; height:14px; }
+
+/* Info box */
+.info-box { background:#ebf8ff; border:1px solid #90cdf4; border-radius:6px; padding:10px 14px; font-size:12px; color:#2b6cb0; margin-bottom:14px; }
+.warn-box { background:#fffbeb; border:1px solid #f6e05e; border-radius:6px; padding:10px 14px; font-size:12px; color:#744210; margin-bottom:14px; }
+
+/* Auto field */
+.auto-tag { display:inline-block; background:#e9f7ef; color:#1e8449; border:1px solid #a9dfbf; border-radius:4px; font-size:11px; padding:1px 6px; margin-left:6px; vertical-align:middle; }
+.auto-field input,.auto-field select { background:#edf2f7 !important; cursor:not-allowed; }
+
+/* Capacity total bar */
+.capacity-total-bar { background:#fefcbf; border:1px solid #f6e05e; border-radius:6px; padding:8px 14px; font-size:13px; color:#744210; margin-top:8px; display:flex; align-items:center; gap:10px; }
+
+/* Module preview table */
+.module-preview { background:#f0fff4; border:1px solid #9ae6b4; border-radius:8px; padding:14px; font-size:13px; color:#22543d; }
+.module-preview table { width:100%; border-collapse:collapse; margin-top:8px; }
+.module-preview th { background:#c6f6d5; padding:6px 9px; font-size:11px; text-align:left; }
+.module-preview td { padding:6px 9px; border-top:1px solid #9ae6b4; font-size:12px; }
+
+/* Loading */
+#loading-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:1000; align-items:center; justify-content:center; flex-direction:column; color:white; font-size:18px; gap:16px; }
+#loading-overlay.show { display:flex; }
+.spinner { width:48px; height:48px; border:5px solid rgba(255,255,255,.3); border-top-color:white; border-radius:50%; animation:spin .8s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="icon">⚡</div>
+  <div>
+    <h1>再生能源憑證設備現場查核紀錄表</h1>
+    <p>填寫查核資料，自動產生制式報告文字內容</p>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="goTab(0)">① 基本資料</button>
+  <button class="tab-btn" onclick="goTab(1)">② 設備項目</button>
+  <button class="tab-btn" onclick="goTab(2)">③ 發電量</button>
+  <button class="tab-btn" onclick="goTab(3)">④ 確認產生</button>
+</div>
+
+<div class="content">
+
+<!-- ========== Tab 0: 基本資料 ========== -->
+<div class="tab-panel active" id="tab-0">
+
+  <div class="section">
+    <h2>基本資料</h2>
+    <div class="form-row">
+      <div class="form-group">
+        <label>申請人 <span class="req">*</span></label>
+        <input type="text" id="applicant" placeholder="例：中租迪和股份有限公司">
+      </div>
+      <div class="form-group">
+        <label>案場名稱 <span class="req">*</span></label>
+        <input type="text" id="site_name" placeholder="例：中租 2250.2251.2253號案">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group full">
+        <label>場址 <span class="req">*</span></label>
+        <input type="text" id="address" placeholder="例：彰化縣溪州鄉圳寮段468地號">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>案場編號</label>
+        <input type="text" id="site_number" placeholder="（如有）">
+      </div>
+      <div class="form-group">
+        <label>建築物/廠商名稱</label>
+        <input type="text" id="building_name" placeholder="（選填）">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>查核類別</label>
+        <div class="radio-group">
+          <label><input type="radio" name="inspection_type" value="初次設備查核" checked> 初次設備查核</label>
+          <label><input type="radio" name="inspection_type" value="設備追蹤查核"> 設備追蹤查核</label>
+          <label><input type="radio" name="inspection_type" value="複查"> 複查</label>
+        </div>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>主要受查核代表人員及職稱</label>
+        <input type="text" id="representative" placeholder="例：鄭素靜 小姐">
+      </div>
+      <div class="form-group">
+        <label>查核人員</label>
+        <select id="inspector">
+          <option value="">請選擇查核人員</option>
+          <option value="饒珮瑩">饒珮瑩</option>
+          <option value="郭承宗">郭承宗</option>
+          <option value="王建權">王建權</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>查核日期</label>
+        <input type="date" id="inspection_date_picker" onchange="updateInspectionDate()">
+        <input type="hidden" id="inspection_date">
+        <div id="inspection_date_display" style="font-size:12px;color:#2980b9;margin-top:3px;font-weight:bold;"></div>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>基本資料是否變更</label>
+        <div class="radio-group">
+          <label><input type="radio" name="info_changed" value="no" checked onchange="toggleInfoChange()"> 否</label>
+          <label><input type="radio" name="info_changed" value="yes" onchange="toggleInfoChange()"> 是</label>
+        </div>
+      </div>
+    </div>
+    <div id="info-change-desc" style="display:none">
+      <div class="form-group full">
+        <label>變更說明</label>
+        <textarea id="info_changed_desc" placeholder="說明資料變更內容…"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>案場基本設置</h2>
+    <div class="form-row">
+      <div class="form-group">
+        <label>台電電號</label>
+        <input type="text" id="grid_number" placeholder="例：08-69-3003-77-1">
+      </div>
+      <div class="form-group">
+        <label>連接方式</label>
+        <select id="connection_type">
+          <option value="轉供">轉供（經台電電網轉供）</option>
+          <option value="自用">自發自用</option>
+          <option value="餘電躉售">餘電躉售</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>太陽能安裝方式</label>
+        <div class="radio-group">
+          <label><input type="radio" name="solar_type" value="屋頂型" checked> 屋頂型</label>
+          <label><input type="radio" name="solar_type" value="地面型"> 地面型</label>
+          <label><input type="radio" name="solar_type" value="水面型"> 水面型</label>
+          <label><input type="radio" name="solar_type" value="農電共生型"> 農電共生型</label>
+        </div>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>建物類型（可複選）</label>
+        <div class="check-group">
+          <label><input type="checkbox" name="building_type" value="廠房"> 廠房</label>
+          <label><input type="checkbox" name="building_type" value="建物"> 建物</label>
+          <label><input type="checkbox" name="building_type" value="畜舍"> 畜舍</label>
+          <label><input type="checkbox" name="building_type" value="菇寮"> 菇寮</label>
+          <label><input type="checkbox" name="building_type" value="地面"> 地面</label>
+          <label><input type="checkbox" name="building_type" value="水面"> 水面</label>
+        </div>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>併網表箱位置</label>
+        <input type="text" id="meter_location" placeholder="例：水圳上方電氣區">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>是否有餘電躉售</label>
+        <div class="radio-group">
+          <label><input type="radio" name="sell_back" value="no" checked onchange="toggleSellBack()"> 無（不適用）</label>
+          <label><input type="radio" name="sell_back" value="yes" onchange="toggleSellBack()"> 有</label>
+        </div>
+      </div>
+    </div>
+    <div id="sell-back-input" style="display:none;margin-top:6px">
+      <div class="form-group" style="max-width:280px">
+        <label>餘電躉售電表讀值（度）</label>
+        <input type="text" id="sell_back_value" placeholder="例：1234.5">
+      </div>
+    </div>
+  </div>
+
+  <div class="section" style="border-left-color:#e67e22;background:#fffbf5;">
+    <h2 style="color:#c0392b;">📋 設備項目總覽</h2>
+    <div class="info-box">💡 以下為第②頁設備項目的自動彙整，填寫第②頁後此處會即時更新</div>
+    <div id="eq-summary-table" style="font-size:13px;color:#4a5568;">
+      <div style="color:#a0aec0;font-style:italic;">尚未填寫設備項目…</div>
+    </div>
+    <div class="capacity-total-bar" id="capacity-total-bar" style="display:none;margin-top:10px">
+      ⚡ 總裝置容量：<strong id="capacity-total-value">0</strong> kW
+    </div>
+  </div>
+
+</div>
+
+<!-- ========== Tab 1: 設備項目 ========== -->
+<div class="tab-panel" id="tab-1">
+
+  <div class="info-box" style="margin-bottom:16px">
+    💡 每個「設備項目」對應一組獨立設備（含電表、面板、變流器）。請逐一填寫，可新增多個設備項目。
+  </div>
+
+  <div id="equipment-list"></div>
+
+  <button class="btn-add-eq" onclick="addEquipment()">＋ 新增設備項目</button>
+
+</div>
+
+<!-- ========== Tab 2: 發電量 ========== -->
+<div class="tab-panel" id="tab-2">
+
+  <div class="section">
+    <h2>維運管理</h2>
+    <div class="form-row">
+      <div class="form-group">
+        <label>維運公司名稱</label>
+        <input type="text" id="maintenance_company" placeholder="例：宇泰能源有限公司">
+      </div>
+      <div class="form-group">
+        <label>保養執行頻率</label>
+        <input type="text" id="maintenance_frequency" value="一季" placeholder="例：一季、一個月">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group" style="max-width:150px">
+        <label>設備妥善率（%）</label>
+        <input type="number" id="goodness_rate" value="100" min="0" max="100">
+      </div>
+      <div class="form-group auto-field">
+        <label>總裝置容量（kW）<span class="auto-tag">自動帶入</span></label>
+        <input type="number" id="install_capacity" placeholder="從②頁設備清單自動加總" readonly oninput="calcDaysAndSunHours()">
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>歷史發電量數據</h2>
+    <div class="info-box">💡 選擇發電數據起迄日期，系統自動計算天數與每日有效日照時數（發電量 ÷ 天數 ÷ 裝置容量）</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>起始日期（民國）</label>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+          <input type="number" id="start_year" min="100" max="130" placeholder="年" style="width:70px" oninput="calcDaysAndSunHours()">
+          <span style="font-size:13px">年</span>
+          <select id="start_month" onchange="calcDaysAndSunHours()" style="width:70px">
+            <option value="">月</option>
+            <option>1</option><option>2</option><option>3</option><option>4</option>
+            <option>5</option><option>6</option><option>7</option><option>8</option>
+            <option>9</option><option>10</option><option>11</option><option>12</option>
+          </select>
+          <span style="font-size:13px">月</span>
+          <input type="number" id="start_day" min="1" max="31" placeholder="日" style="width:60px" oninput="calcDaysAndSunHours()">
+          <span style="font-size:13px">日</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>結束日期（民國）</label>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+          <input type="number" id="end_year" min="100" max="130" placeholder="年" style="width:70px" oninput="calcDaysAndSunHours()">
+          <span style="font-size:13px">年</span>
+          <select id="end_month" onchange="calcDaysAndSunHours()" style="width:70px">
+            <option value="">月</option>
+            <option>1</option><option>2</option><option>3</option><option>4</option>
+            <option>5</option><option>6</option><option>7</option><option>8</option>
+            <option>9</option><option>10</option><option>11</option><option>12</option>
+          </select>
+          <span style="font-size:13px">月</span>
+          <input type="number" id="end_day" min="1" max="31" placeholder="日" style="width:60px" oninput="calcDaysAndSunHours()">
+          <span style="font-size:13px">日</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="days-result-row" style="display:none;margin-bottom:14px">
+      <div style="background:#f0fff4;border:1px solid #9ae6b4;border-radius:8px;padding:12px 16px;display:flex;gap:30px;align-items:center;flex-wrap:wrap;">
+        <div>
+          <div style="font-size:11px;color:#276749;font-weight:bold;">發電數據區間</div>
+          <div style="font-size:14px;font-weight:bold;color:#22543d;" id="display_period">—</div>
+        </div>
+        <div>
+          <div style="font-size:11px;color:#276749;font-weight:bold;">總發電天數</div>
+          <div style="font-size:20px;font-weight:bold;color:#22543d;" id="display_days">—</div>
+        </div>
+        <div>
+          <div style="font-size:11px;color:#276749;font-weight:bold;">每日有效日照時數</div>
+          <div style="font-size:20px;font-weight:bold;color:#2b6cb0;" id="display_sun_hours">—</div>
+        </div>
+        <div style="font-size:11px;color:#718096;line-height:1.5;">
+          公式：發電量 ÷ 天數 ÷ 裝置容量<br>
+          <span id="display_formula" style="color:#4a5568">—</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>期間實際發電量（度）<span class="req">*</span></label>
+        <input type="number" id="actual_kwh" placeholder="例：971901" oninput="calcDaysAndSunHours()">
+      </div>
+      <div class="form-group auto-field" style="max-width:200px">
+        <label>每日有效日照時數<span class="auto-tag">自動計算</span></label>
+        <input type="number" id="daily_sun_hours" step="0.0001" placeholder="自動換算" readonly>
+      </div>
+    </div>
+    <input type="hidden" id="data_period">
+    <input type="hidden" id="actual_days">
+  </div>
+
+  <div class="section">
+    <h2>年度電量評估</h2>
+    <div class="form-row">
+      <div class="form-group">
+        <label>縣市（比較台電數據用）</label>
+        <input type="text" id="county" placeholder="例：彰化">
+      </div>
+      <div class="form-group">
+        <label>台電提供等效日照時數（小時）</label>
+        <input type="number" id="county_sun_hours" step="0.01" placeholder="例：3.40" oninput="calcAnnualKwh()">
+      </div>
+      <div class="form-group">
+        <label>業者預估等效日照時數（小時）</label>
+        <input type="number" id="owner_sun_hours" step="0.01" placeholder="例：3.40" oninput="calcAnnualKwh()">
+      </div>
+    </div>
+    <div id="annual-compare-box" style="display:none;margin-bottom:12px;">
+      <div style="background:#fffbeb;border:1px solid #f6e05e;border-radius:8px;padding:12px 16px;font-size:13px;">
+        <div style="font-weight:bold;color:#744210;margin-bottom:6px;" id="annual-compare-text">—</div>
+        <div style="color:#975a16;" id="annual-compare-formula">—</div>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group auto-field">
+        <label>採用資料來源<span class="auto-tag">自動判斷</span></label>
+        <div class="radio-group" style="opacity:.7;pointer-events:none">
+          <label><input type="radio" name="use_actual_data" value="yes" id="use_actual_yes" checked> 採業者資料（優於台電）</label>
+          <label><input type="radio" name="use_actual_data" value="no" id="use_actual_no"> 採台電等效日照時數</label>
+        </div>
+      </div>
+      <div class="form-group auto-field">
+        <label>評估年發電量（度）<span class="auto-tag">自動計算</span></label>
+        <input type="number" id="annual_kwh" placeholder="自動計算" readonly>
+      </div>
+    </div>
+    <div class="info-box" style="margin-top:4px">💡 系統自動比較「每日日照時數」與「台電等效日照時數」，選高的計算年發電量</div>
+  </div>
+
+</div>
+
+<!-- ========== Tab 3: 確認產生 ========== -->
+<div class="tab-panel" id="tab-3">
+
+  <div class="section">
+    <h2>太陽能模組分群預覽 <span class="auto-tag" style="font-size:13px">從②頁自動帶入</span></h2>
+    <div class="info-box">💡 模組分群資料已從第②頁設備項目自動填入，確認後即可產生報告</div>
+    <div id="module-preview-area">
+      <div class="module-preview">
+        <div style="font-size:12px;color:#276749;margin-bottom:8px">📋 太陽光電模組設置（自動產生）</div>
+        <table id="module-preview-table">
+          <tr><th>分群</th><th>品牌</th><th>型號</th><th>種類</th><th>容量 (kW)</th></tr>
+          <tr><td colspan="5" style="color:#a0aec0;font-style:italic;text-align:center">尚未填寫設備項目…</td></tr>
+        </table>
+        <div style="margin-top:14px;font-size:12px;color:#276749;margin-bottom:8px">⚡ 變流器參數</div>
+        <table id="inverter-preview-table">
+          <tr><th>分群</th><th>品牌</th><th>型號</th><th>容量(kW)</th><th>匹配率</th></tr>
+          <tr><td colspan="5" style="color:#a0aec0;font-style:italic;text-align:center">尚未填寫設備項目…</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="section" style="border-left-color:#27ae60;background:#f0fff4;">
+    <h2 style="color:#276749;">✅ 確認資料完整，產生報告</h2>
+    <p style="font-size:13px;color:#4a5568;line-height:1.8;">
+      確認以上所有分頁資料填寫完成後，按下方「產生報告」。系統將自動組合所有欄位，
+      直接在畫面上顯示完整報告文字內容，可一鍵複製後貼至 Word 或其他地方使用。
+    </p>
+    <div style="margin-top:10px;padding:10px 14px;background:#c6f6d5;border-radius:6px;font-size:12px;color:#276749;">
+      💡 不需啟動伺服器，直接開啟此 HTML 檔案即可使用。點「複製全文」按鈕一鍵複製所有內容。
+    </div>
+  </div>
+
+</div>
+
+</div><!-- /content -->
+
+<div class="bottom-bar">
+  <div class="progress-bar" id="progress-bar"></div>
+  <div class="nav-btns">
+    <button class="btn-prev" onclick="prevTab()" id="btn-prev" style="display:none">← 上一步</button>
+    <button class="btn-next" onclick="nextTab()" id="btn-next">下一步 →</button>
+    <button class="btn-generate" onclick="generateReport()" id="btn-generate" style="display:none">⬇ 產生報告</button>
+  </div>
+</div>
+
+<div id="loading-overlay">
+  <div class="spinner"></div>
+  <div>正在產生報告，請稍候…</div>
+</div>
+
+<!-- Report preview overlay -->
+<div id="report-overlay" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;z-index:9999;flex-direction:column;background:#f0f4f8;">
+  <div style="background:linear-gradient(135deg,#1a5276,#2980b9);color:white;padding:14px 24px;display:flex;align-items:center;gap:12px;flex-shrink:0;box-shadow:0 2px 8px rgba(0,0,0,.25);">
+    <span style="font-size:20px;">📄</span>
+    <span style="font-size:16px;font-weight:bold;flex:1;">現場查核紀錄表－報告預覽</span>
+    <button id="btn-copy-report" onclick="copyReportText()"
+      style="background:#27ae60;color:white;border:none;border-radius:6px;padding:9px 18px;font-size:13px;cursor:pointer;font-family:inherit;font-weight:bold;transition:background .2s;">
+      📋 複製全文
+    </button>
+    <button onclick="document.getElementById('report-overlay').style.display='none'"
+      style="background:rgba(255,255,255,.2);color:white;border:none;border-radius:6px;padding:9px 14px;font-size:13px;cursor:pointer;font-family:inherit;">
+      ✕ 關閉
+    </button>
+  </div>
+  <div style="background:#dbeafe;padding:10px 24px;font-size:12px;color:#1e40af;flex-shrink:0;border-bottom:1px solid #bfdbfe;">
+    💡 點選「<strong>複製全文</strong>」可一鍵複製所有內容，再貼至 Word 或其他文件中使用。
+  </div>
+  <div style="flex:1;overflow-y:auto;padding:24px 20px;">
+    <div style="max-width:860px;margin:0 auto;background:white;padding:40px 52px;border-radius:10px;box-shadow:0 2px 14px rgba(0,0,0,.1);">
+      <pre id="report-text-content"
+        style="font-family:'Microsoft JhengHei','微軟正黑體',Arial,sans-serif;font-size:14px;line-height:2;white-space:pre-wrap;word-wrap:break-word;color:#2d3748;margin:0;"></pre>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// Globals
+// ============================================================
+let currentTab = 0;
+const totalTabs = 4;
+let eqCounter = 0; // Tracks unique indices for equipment items
+
+// ============================================================
+// Tab navigation
+// ============================================================
+function updateUI() {
+  document.querySelectorAll('.tab-panel').forEach((p, i) => p.classList.toggle('active', i === currentTab));
+  document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', i === currentTab));
+  document.getElementById('btn-prev').style.display = currentTab > 0 ? '' : 'none';
+  document.getElementById('btn-next').style.display = currentTab < totalTabs - 1 ? '' : 'none';
+  document.getElementById('btn-generate').style.display = currentTab === totalTabs - 1 ? '' : 'none';
+  const bar = document.getElementById('progress-bar');
+  bar.innerHTML = '';
+  for (let i = 0; i < totalTabs; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'progress-dot' + (i < currentTab ? ' done' : i === currentTab ? ' current' : '');
+    bar.appendChild(dot);
+  }
+  if (currentTab === 3) updateModulePreview();
+  window.scrollTo(0, 0);
+}
+function goTab(n) { currentTab = n; updateUI(); }
+function nextTab() { if (currentTab < totalTabs - 1) { currentTab++; updateUI(); } }
+function prevTab() { if (currentTab > 0) { currentTab--; updateUI(); } }
+
+// ============================================================
+// Time selects HTML builder
+// ============================================================
+function buildTimeSelectsHTML() {
+  const s = 'padding:6px 4px;border:1px solid #cbd5e0;border-radius:6px;font-size:12px;background:#f7fafc;color:#2d3748;';
+  let hOpts = '<option value="">時</option>';
+  for (let h = 1; h <= 12; h++) hOpts += `<option value="${h}">${h}</option>`;
+  let mOpts = '<option value="">分</option>';
+  for (let m = 0; m <= 59; m++) { const v = String(m).padStart(2,'0'); mOpts += `<option value="${v}">${v}</option>`; }
+  return `<div style="display:flex;gap:5px;align-items:center;flex-wrap:nowrap;">
+    <select class="mr-ampm" style="${s}min-width:62px;"><option value="">--</option><option value="上午">上午</option><option value="下午">下午</option></select>
+    <select class="mr-hour" style="${s}min-width:52px;">${hOpts}</select>
+    <span style="font-size:13px;color:#4a5568;">時</span>
+    <select class="mr-min" style="${s}min-width:58px;">${mOpts}</select>
+    <span style="font-size:13px;color:#4a5568;">分</span>
+  </div>`;
+}
+
+// ============================================================
+// Equipment item HTML builder
+// ============================================================
+function buildEqItemHTML(idx) {
+  const shadeGroup = `shade_eq${idx}`;
+  return `
+<div class="eq-item" data-eq-idx="${idx}">
+  <div class="eq-item-header" onclick="toggleEqItem(this)">
+    <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:0;">
+      <span class="eq-item-num">設備項目 #<span class="eq-num-display">${idx}</span></span>
+      <span class="eq-item-summary">（尚未填寫）</span>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;flex-shrink:0;">
+      <span class="eq-item-toggle">▲ 收合</span>
+      <button class="eq-item-remove" onclick="removeEqItem(this.closest('.eq-item'));event.stopPropagation()">✕ 移除</button>
+    </div>
+  </div>
+  <div class="eq-item-body">
+
+    <!-- A: 基本資訊 & 電表 -->
+    <div class="eq-section">
+      <div class="eq-section-title">
+        <span><span class="eq-section-icon">📊</span> 基本資訊 &amp; 電表</span>
+        <div class="eq-shared-meter-wrapper" style="display:none">
+          <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:normal;cursor:pointer;color:#2b6cb0;background:#ebf8ff;border:1px solid #90cdf4;border-radius:5px;padding:4px 10px;">
+            <input type="checkbox" class="eq-shared-meter" onchange="updateSharedMeterUI()" style="width:14px;height:14px;cursor:pointer;">
+            共用電表（#2以後同用此電表）
+          </label>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group auto-field" style="flex:0 0 auto;">
+          <label style="display:flex;align-items:center;gap:6px;white-space:nowrap;">
+            裝置容量 (kW) <span class="auto-tag">自動加總</span>
+          </label>
+          <input type="number" class="eq-capacity" placeholder="由面板規格自動帶入" readonly
+            style="background:#edf2f7;cursor:not-allowed;width:160px;">
+        </div>
+        <div class="form-group eq-multiplier-wrapper" style="max-width:110px;margin-left:18px;">
+          <label>變比倍率</label>
+          <input type="text" class="eq-multiplier" placeholder="例：1000">
+        </div>
+      </div>
+      <div class="eq-meter-fields">
+      <div class="form-row">
+        <div class="form-group">
+          <label>電表表號</label>
+          <input type="text" class="eq-meter" placeholder="例：19702466"
+            oninput="updateEqSummary(this.closest('.eq-item'))">
+        </div>
+        <div class="form-group">
+          <label>電表廠牌</label>
+          <select class="eq-meter-brand">
+            <option value="">請選擇廠牌</option>
+            <option value="大同">大同</option>
+            <option value="玖鼎電力資訊">玖鼎電力資訊</option>
+            <option value="中興電工">中興電工</option>
+            <option value="康舒科技">康舒科技</option>
+            <option value="華新儀表">華新儀表</option>
+            <option value="士林電機">士林電機</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>電表型號</label>
+          <input type="text" class="eq-meter-model" placeholder="例：EPA-43A">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group" style="max-width:120px">
+          <label>準確度（級）</label>
+          <select class="eq-meter-accuracy">
+            <option value="0.5">0.5 級</option>
+            <option value="1.0">1.0 級</option>
+            <option value="2.0">2.0 級</option>
+          </select>
+        </div>
+        <div class="form-group" style="max-width:110px">
+          <label>有效期限（年）</label>
+          <input type="text" class="eq-meter-year" placeholder="例：118">
+        </div>
+        <div class="form-group" style="max-width:110px">
+          <label>有效期限（月）</label>
+          <input type="text" class="eq-meter-month" placeholder="例：10">
+        </div>
+      </div>
+      </div><!-- /.eq-meter-fields -->
+    </div>
+
+    <!-- B: 面板配置 -->
+    <div class="eq-section">
+      <div class="eq-section-title">
+        <span><span class="eq-section-icon">☀️</span> 面板配置</span>
+        <div class="eq-panel-config-sync-wrapper" style="display:none">
+          <label style="display:flex;align-items:center;gap:5px;font-size:12px;font-weight:normal;cursor:pointer;color:#744210;background:#fffbeb;border:1px solid #f6e05e;border-radius:5px;padding:4px 9px;white-space:nowrap;">
+            <input type="checkbox" class="eq-panel-config-sync" onchange="syncPanelConfigFromFirst(this)" style="width:13px;height:13px;cursor:pointer;">
+            內容同步#1
+          </label>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>設置位置描述</label>
+          <input type="text" class="eq-panel-location" placeholder="例：水圳上">
+        </div>
+        <div class="form-group" style="max-width:130px">
+          <label>地標名稱（選填）</label>
+          <input type="text" class="eq-panel-landmark" placeholder="例：水圳">
+        </div>
+        <div class="form-group" style="max-width:120px">
+          <label>方位角（度）</label>
+          <input type="number" class="eq-panel-angle" min="0" max="360" step="1" placeholder="例：22"
+            oninput="updateEqDirection(this)">
+        </div>
+        <div class="form-group auto-field">
+          <label>方位方向 <span class="auto-tag">自動換算</span></label>
+          <input type="text" class="eq-panel-direction" readonly placeholder="輸入角度後自動帶入">
+        </div>
+        <div class="form-group" style="max-width:110px">
+          <label>仰角（度）</label>
+          <input type="text" class="eq-panel-tilt" placeholder="例：12">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>遮陰問題</label>
+        <div class="radio-group">
+          <label><input type="radio" name="${shadeGroup}" value="no" checked> 無遮陰</label>
+          <label><input type="radio" name="${shadeGroup}" value="yes"> 有遮陰</label>
+        </div>
+      </div>
+    </div>
+
+    <!-- C: 太陽能面板規格（多組）-->
+    <div class="eq-section">
+      <div class="eq-section-title">
+        <span><span class="eq-section-icon">🔲</span> 太陽能面板規格（可新增多組）</span>
+        <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+          <div class="eq-panel-sync-wrapper" style="display:none">
+            <label style="display:flex;align-items:center;gap:5px;font-size:12px;font-weight:normal;cursor:pointer;color:#744210;background:#fffbeb;border:1px solid #f6e05e;border-radius:5px;padding:4px 9px;white-space:nowrap;">
+              <input type="checkbox" class="eq-panel-sync" onchange="syncPanelSpecFromFirst(this)" style="width:13px;height:13px;cursor:pointer;">
+              規格同步#1
+            </label>
+          </div>
+          <button class="btn-sub-add" onclick="addPanelSpec(this.closest('.eq-item'))">＋ 新增面板規格</button>
+        </div>
+      </div>
+      <div class="panel-spec-list sub-list"></div>
+    </div>
+
+    <!-- D: 變流器資訊（多組）-->
+    <div class="eq-section">
+      <div class="eq-section-title">
+        <span><span class="eq-section-icon">⚡</span> 變流器資訊（可新增多組）</span>
+        <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+          <div class="eq-inv-sync-wrapper" style="display:none">
+            <label style="display:flex;align-items:center;gap:5px;font-size:12px;font-weight:normal;cursor:pointer;color:#744210;background:#fffbeb;border:1px solid #f6e05e;border-radius:5px;padding:4px 9px;white-space:nowrap;">
+              <input type="checkbox" class="eq-inv-sync" onchange="syncInverterFromFirst(this)" style="width:13px;height:13px;cursor:pointer;">
+              規格同步#1
+            </label>
+          </div>
+          <button class="btn-sub-add" onclick="addInverterToEq(this.closest('.eq-item'))">＋ 新增變流器</button>
+        </div>
+      </div>
+      <div class="inverter-list sub-list"></div>
+    </div>
+
+    <!-- E: 電氣設備數量（移至變流器後）-->
+    <div class="eq-section">
+      <div class="eq-section-title"><span><span class="eq-section-icon">🔌</span> 電氣設備數量</span></div>
+      <div class="form-row" style="align-items:flex-end;">
+        <div class="form-group">
+          <label>電氣設備設置位置</label>
+          <input type="text" class="eq-elec-location" placeholder="例：水圳上方電氣區">
+        </div>
+        <div class="eq-elec-sync-wrapper" style="display:none;flex-shrink:0;margin-bottom:2px;">
+          <label style="display:flex;align-items:center;gap:5px;font-size:12px;font-weight:normal;cursor:pointer;color:#744210;background:#fffbeb;border:1px solid #f6e05e;border-radius:5px;padding:4px 9px;white-space:nowrap;">
+            <input type="checkbox" class="eq-elec-sync" onchange="syncElecLocationFromFirst(this)" style="width:13px;height:13px;cursor:pointer;">
+            同步#1
+          </label>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group auto-field" style="max-width:160px">
+          <label>變流器總數量（具）<span class="auto-tag">自動加總</span></label>
+          <input type="number" class="eq-inv-count" readonly placeholder="自動計算">
+        </div>
+        <div class="form-group" style="max-width:120px">
+          <label>交流箱數量（具）</label>
+          <input type="number" class="eq-ac-box" placeholder="例：1">
+        </div>
+        <div class="form-group" style="max-width:120px">
+          <label>直流箱數量（具）</label>
+          <input type="number" class="eq-dc-box" placeholder="例：6">
+        </div>
+      </div>
+    </div>
+
+    <!-- F: 電表讀值 -->
+    <div class="eq-section eq-section-meter-reading">
+      <div class="eq-section-title"><span><span class="eq-section-icon">📋</span> 電表讀值</span></div>
+      <div class="form-row">
+        <div class="form-group" style="max-width:130px">
+          <label>電表模式代碼</label>
+          <input type="text" class="mr-mode" value="109">
+        </div>
+        <div class="form-group">
+          <label>讀值（度）</label>
+          <input type="text" class="mr-value" placeholder="例：216.2">
+        </div>
+        <div class="form-group">
+          <label>讀值時間（選填）</label>
+          ${buildTimeSelectsHTML()}
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /eq-item-body -->
+</div>`;
+}
+
+// ============================================================
+// Equipment item management
+// ============================================================
+function addEquipment() {
+  eqCounter++;
+  const list = document.getElementById('equipment-list');
+  const div = document.createElement('div');
+  div.innerHTML = buildEqItemHTML(eqCounter);
+  const item = div.firstElementChild;
+  list.appendChild(item);
+  // Auto-add one panel spec and one inverter
+  addPanelSpec(item);
+  addInverterToEq(item);
+  renumberEqItems();
+  updateCapacityTotal();
+}
+
+function removeEqItem(item) {
+  if (document.querySelectorAll('.eq-item').length <= 1) {
+    alert('至少需要保留一個設備項目。');
+    return;
+  }
+  item.remove();
+  renumberEqItems();
+  updateCapacityTotal();
+  updateSummaryTable();
+}
+
+function renumberEqItems() {
+  document.querySelectorAll('.eq-item').forEach((item, i) => {
+    const numEl = item.querySelector('.eq-num-display');
+    if (numEl) numEl.textContent = i + 1;
+    // 只有第一個設備項目才顯示「共用電表」勾選框
+    const smWrapper = item.querySelector('.eq-shared-meter-wrapper');
+    if (smWrapper) smWrapper.style.display = i === 0 ? '' : 'none';
+    // #2 以後才顯示各種「同步#1」勾選框
+    const psWrapper  = item.querySelector('.eq-panel-sync-wrapper');
+    if (psWrapper)  psWrapper.style.display  = i === 0 ? 'none' : '';
+    const ivWrapper  = item.querySelector('.eq-inv-sync-wrapper');
+    if (ivWrapper)  ivWrapper.style.display  = i === 0 ? 'none' : '';
+    const pcWrapper  = item.querySelector('.eq-panel-config-sync-wrapper');
+    if (pcWrapper)  pcWrapper.style.display  = i === 0 ? 'none' : '';
+    const elecWrapper = item.querySelector('.eq-elec-sync-wrapper');
+    if (elecWrapper) elecWrapper.style.display = i === 0 ? 'none' : '';
+  });
+  updateSharedMeterUI();
+}
+
+// 面板規格同步 #1（品牌/型號/瓦數/種類，不含片數）
+function syncPanelSpecFromFirst(cb) {
+  if (!cb.checked) return;
+  const thisItem = cb.closest('.eq-item');
+  const allItems = document.querySelectorAll('.eq-item');
+  const firstItem = allItems[0];
+  if (!firstItem || firstItem === thisItem) return;
+
+  const firstSpecs = firstItem.querySelectorAll('.panel-spec-item');
+  const thisList   = thisItem.querySelector('.panel-spec-list');
+  // 保留現有片數
+  const savedCounts = Array.from(thisItem.querySelectorAll('.panel-spec-item .ps-count')).map(el => el.value);
+  // 清空並重建
+  thisList.innerHTML = '';
+  firstSpecs.forEach((fs, i) => {
+    addPanelSpec(thisItem);
+    const newSpec = thisList.querySelectorAll('.panel-spec-item')[i];
+    if (!newSpec) return;
+    const sv = (cls, val) => { const el = newSpec.querySelector(cls); if (el) el.value = val; };
+    sv('.ps-brand',        fs.querySelector('.ps-brand')?.value        || '');
+    sv('.ps-model',        fs.querySelector('.ps-model')?.value        || '');
+    sv('.ps-watt',         fs.querySelector('.ps-watt')?.value         || '');
+    sv('.ps-crystal-type', fs.querySelector('.ps-crystal-type')?.value || '單晶');
+    // 保持原片數（不同步）
+    const cntEl = newSpec.querySelector('.ps-count');
+    if (cntEl && savedCounts[i] !== undefined) cntEl.value = savedCounts[i];
+  });
+}
+
+// 變流器規格同步 #1（品牌/型號/AC輸出，不含數量）
+function syncInverterFromFirst(cb) {
+  if (!cb.checked) return;
+  const thisItem = cb.closest('.eq-item');
+  const allItems = document.querySelectorAll('.eq-item');
+  const firstItem = allItems[0];
+  if (!firstItem || firstItem === thisItem) return;
+
+  const firstInvs = firstItem.querySelectorAll('.inv-item');
+  const thisList  = thisItem.querySelector('.inverter-list');
+  // 保留現有數量
+  const savedCounts = Array.from(thisItem.querySelectorAll('.inv-item .inv-count')).map(el => el.value);
+  // 清空並重建
+  thisList.innerHTML = '';
+  firstInvs.forEach((fi, i) => {
+    addInverterToEq(thisItem);
+    const newInv = thisList.querySelectorAll('.inv-item')[i];
+    if (!newInv) return;
+    const sv = (cls, val) => { const el = newInv.querySelector(cls); if (el) el.value = val; };
+    sv('.inv-brand',  fi.querySelector('.inv-brand')?.value  || '');
+    sv('.inv-model',  fi.querySelector('.inv-model')?.value  || '');
+    sv('.inv-output', fi.querySelector('.inv-output')?.value || '');
+    // 保持原數量（不同步）
+    const cntEl = newInv.querySelector('.inv-count');
+    if (cntEl && savedCounts[i] !== undefined) cntEl.value = savedCounts[i];
+    updateInvCountForEq(thisItem);
+  });
+}
+
+// 共用電表 UI 聯動：勾選後隱藏後續設備項目的電表與變比倍率欄位
+function updateSharedMeterUI() {
+  const items = document.querySelectorAll('.eq-item');
+  if (items.length === 0) return;
+  const firstItem = items[0];
+  const shared = firstItem.querySelector('.eq-shared-meter')?.checked || false;
+  items.forEach((item, i) => {
+    if (i === 0) return; // 第一項不受影響
+    // 隱藏電表欄位、變比倍率與電表讀值區塊
+    const mFields   = item.querySelector('.eq-meter-fields');
+    const mReading  = item.querySelector('.eq-section-meter-reading');
+    const mMultiply = item.querySelector('.eq-multiplier-wrapper');
+    if (mFields)   mFields.style.display   = shared ? 'none' : '';
+    if (mReading)  mReading.style.display  = shared ? 'none' : '';
+    if (mMultiply) mMultiply.style.display = shared ? 'none' : '';
+  });
+  updateSummaryTable(); // 同步設備總覽
+}
+
+function toggleEqItem(header) {
+  const body = header.nextElementSibling;
+  const toggle = header.querySelector('.eq-item-toggle');
+  const collapsed = body.style.display === 'none';
+  body.style.display = collapsed ? '' : 'none';
+  toggle.textContent = collapsed ? '▲ 收合' : '▼ 展開';
+}
+
+function updateEqSummary(item) {
+  const cap = item.querySelector('.eq-capacity')?.value || '';
+  const meter = item.querySelector('.eq-meter')?.value || '';
+  const sumEl = item.querySelector('.eq-item-summary');
+  if (sumEl) {
+    const parts = [];
+    if (cap) parts.push(cap + ' kW');
+    if (meter) parts.push('表號：' + meter);
+    sumEl.textContent = parts.length ? parts.join('　') : '（尚未填寫）';
+  }
+}
+
+// ============================================================
+// Panel spec sub-item
+// ============================================================
+function addPanelSpec(eqItem) {
+  const list = eqItem.querySelector('.panel-spec-list');
+  const idx = list.children.length + 1;
+  const div = document.createElement('div');
+  div.className = 'sub-item panel-spec-item';
+  div.innerHTML = `
+    <div class="sub-item-header">面板規格 -${idx}</div>
+    <button class="btn-sub-remove" onclick="this.closest('.panel-spec-item').remove();calcEqCapacity(this.closest('.eq-item'))">✕</button>
+    <div class="form-row">
+      <div class="form-group"><label>品牌</label>
+        <input type="text" class="ps-brand" placeholder="例：MOTECH"></div>
+      <div class="form-group"><label>型號</label>
+        <input type="text" class="ps-model" placeholder="例：XS60CB-320-T"></div>
+      <div class="form-group" style="max-width:110px"><label>單片瓦數（W）</label>
+        <input type="number" class="ps-watt" placeholder="例：320"
+          oninput="calcEqCapacity(this.closest('.eq-item'))"></div>
+      <div class="form-group" style="max-width:100px"><label>片數</label>
+        <input type="number" class="ps-count" placeholder="例：1562"
+          oninput="calcEqCapacity(this.closest('.eq-item'))"></div>
+      <div class="form-group" style="max-width:110px"><label>模組種類</label>
+        <select class="ps-crystal-type">
+          <option value="單晶">單晶</option>
+          <option value="多晶">多晶</option>
+          <option value="薄膜">薄膜</option>
+        </select>
+      </div>
+    </div>`;
+  list.appendChild(div);
+}
+
+// ============================================================
+// Inverter sub-item within equipment item
+// ============================================================
+function addInverterToEq(eqItem) {
+  const list = eqItem.querySelector('.inverter-list');
+  const idx = list.children.length + 1;
+  const div = document.createElement('div');
+  div.className = 'sub-item inv-item';
+  div.innerHTML = `
+    <div class="sub-item-header">變流器 -${idx}</div>
+    <button class="btn-sub-remove" onclick="this.closest('.inv-item').remove();updateInvCountForEq(this.closest('.eq-item'))">✕</button>
+    <div class="form-row">
+      <div class="form-group"><label>品牌</label>
+        <input type="text" class="inv-brand" placeholder="例：Solaredge"></div>
+      <div class="form-group"><label>型號</label>
+        <input type="text" class="inv-model" placeholder="例：SE82.8k"></div>
+      <div class="form-group" style="max-width:90px"><label>數量（具）</label>
+        <input type="number" class="inv-count" value="1" oninput="updateInvCountForEq(this.closest('.eq-item'))"></div>
+      <div class="form-group"><label>單機AC額定輸出（kW）</label>
+        <input type="number" class="inv-output" placeholder="例：82.8"></div>
+    </div>
+    <div style="margin-top:6px;">
+      <label style="display:flex;align-items:center;gap:7px;cursor:pointer;font-size:13px;color:#4a5568;user-select:none;">
+        <input type="checkbox" class="inv-has-change" onchange="toggleInvChange(this)" style="width:15px;height:15px;cursor:pointer;">
+        <span>⚠️ 此組變流器有設備變更（部分更換）</span>
+      </label>
+    </div>
+    <div class="inv-change-box">
+      <div style="font-size:12px;font-weight:bold;color:#e65100;margin-bottom:10px;">▶ 變更後設備資訊</div>
+      <div class="form-row">
+        <div class="form-group"><label>變更後品牌</label>
+          <input type="text" class="inv-chg-brand" placeholder="例：PrimeVOLT"></div>
+        <div class="form-group"><label>變更後型號</label>
+          <input type="text" class="inv-chg-model" placeholder="例：PV-30000S2-U"></div>
+        <div class="form-group" style="max-width:90px"><label>變更數量（具）</label>
+          <input type="number" class="inv-chg-count" value="1"></div>
+        <div class="form-group"><label>單機AC額定輸出（kW）</label>
+          <input type="number" class="inv-chg-output" placeholder="例：30"></div>
+      </div>
+    </div>`;
+  list.appendChild(div);
+  updateInvCountForEq(eqItem);
+}
+
+function toggleInvChange(cb) {
+  const box = cb.closest('.inv-item').querySelector('.inv-change-box');
+  if (box) box.style.display = cb.checked ? 'block' : 'none';
+}
+
+function updateInvCountForEq(eqItem) {
+  let total = 0;
+  eqItem.querySelectorAll('.inv-item .inv-count').forEach(el => {
+    const v = parseInt(el.value); if (!isNaN(v)) total += v;
+  });
+  const el = eqItem.querySelector('.eq-inv-count');
+  if (el) el.value = total > 0 ? total : '';
+}
+
+// ============================================================
+// 從面板規格自動計算裝置容量
+// ============================================================
+function calcEqCapacity(eqItem) {
+  let total = 0;
+  let hasData = false;
+  eqItem.querySelectorAll('.panel-spec-item').forEach(spec => {
+    const watt  = parseFloat(spec.querySelector('.ps-watt')?.value  || 0);
+    const count = parseInt(spec.querySelector('.ps-count')?.value   || 0);
+    if (watt > 0 && count > 0) {
+      total += (watt / 1000) * count;
+      hasData = true;
+    }
+  });
+  const capEl = eqItem.querySelector('.eq-capacity');
+  if (capEl && hasData) {
+    capEl.value = total.toFixed(2);
+    updateCapacityTotal();
+    updateEqSummary(eqItem);
+  }
+}
+
+// 面板配置全欄位同步 #1
+function syncPanelConfigFromFirst(cb) {
+  if (!cb.checked) return;
+  const thisItem  = cb.closest('.eq-item');
+  const firstItem = document.querySelector('.eq-item');
+  if (!firstItem || firstItem === thisItem) return;
+  const fields = ['.eq-panel-location','.eq-panel-landmark','.eq-panel-angle','.eq-panel-direction','.eq-panel-tilt'];
+  fields.forEach(cls => {
+    const src = firstItem.querySelector(cls);
+    const dst = thisItem.querySelector(cls);
+    if (src && dst) dst.value = src.value;
+  });
+  // 同步遮陰 radio
+  const srcShadeYes = firstItem.querySelector('input[type=radio][value=yes][name^=shade_eq]');
+  const shadeVal = (srcShadeYes && srcShadeYes.checked) ? 'yes' : 'no';
+  const dstRadio = thisItem.querySelector(`input[type=radio][value="${shadeVal}"][name^=shade_eq]`);
+  if (dstRadio) dstRadio.checked = true;
+}
+
+// 電氣設備設置位置同步 #1
+function syncElecLocationFromFirst(cb) {
+  if (!cb.checked) return;
+  const thisItem  = cb.closest('.eq-item');
+  const firstItem = document.querySelector('.eq-item');
+  if (!firstItem || firstItem === thisItem) return;
+  const src = firstItem.querySelector('.eq-elec-location');
+  const dst = thisItem.querySelector('.eq-elec-location');
+  if (src && dst) dst.value = src.value;
+}
+
+// ============================================================
+// Auto-calc: capacity total
+// ============================================================
+function updateCapacityTotal() {
+  let total = 0;
+  document.querySelectorAll('.eq-item .eq-capacity').forEach(el => {
+    const v = parseFloat(el.value); if (!isNaN(v)) total += v;
+  });
+  const bar = document.getElementById('capacity-total-bar');
+  const valEl = document.getElementById('capacity-total-value');
+  const capInput = document.getElementById('install_capacity');
+  if (total > 0) {
+    valEl.textContent = total.toFixed(2);
+    bar.style.display = 'flex';
+    capInput.value = total.toFixed(2);
+    capInput.style.borderColor = '#48bb78';
+  } else {
+    bar.style.display = 'none';
+    capInput.value = '';
+    capInput.style.borderColor = '';
+  }
+  calcDaysAndSunHours();
+  updateSummaryTable();
+}
+
+// ============================================================
+// Summary table on Tab①
+// ============================================================
+function updateSummaryTable() {
+  const container = document.getElementById('eq-summary-table');
+  const eqItems = document.querySelectorAll('.eq-item');
+  if (eqItems.length === 0) {
+    container.innerHTML = '<div style="color:#a0aec0;font-style:italic;">尚未填寫設備項目…</div>';
+    return;
+  }
+  const sharedMeter = document.querySelector('.eq-item .eq-shared-meter')?.checked || false;
+  const firstEqItem = eqItems[0];
+  const firstMult = firstEqItem?.querySelector('.eq-multiplier')?.value || '—';
+  const firstMeterNum = firstEqItem?.querySelector('.eq-meter')?.value || '—';
+  let html = `<table style="width:100%;border-collapse:collapse;font-size:13px;">
+    <tr style="background:#edf2f7;">
+      <th style="padding:6px 10px;text-align:left;font-weight:bold;color:#4a5568;">設備項目</th>
+      <th style="padding:6px 10px;text-align:right;">裝置容量(kW)</th>
+      <th style="padding:6px 10px;text-align:center;">變比倍率${sharedMeter ? ' <span style="font-size:10px;color:#e67e22;">(共用)</span>' : ''}</th>
+      <th style="padding:6px 10px;text-align:center;">電表表號${sharedMeter ? ' <span style="font-size:10px;color:#e67e22;">(共用)</span>' : ''}</th>
+    </tr>`;
+  let total = 0;
+  eqItems.forEach((item, i) => {
+    const cap  = item.querySelector('.eq-capacity')?.value || '—';
+    const mult = (sharedMeter && i > 0) ? firstMult : (item.querySelector('.eq-multiplier')?.value || '—');
+    const mNum = (sharedMeter && i > 0) ? firstMeterNum : (item.querySelector('.eq-meter')?.value || '—');
+    if (!isNaN(parseFloat(cap))) total += parseFloat(cap);
+    html += `<tr style="border-top:1px solid #e2e8f0;">
+      <td style="padding:6px 10px;color:#2980b9;font-weight:bold;">#${i+1}</td>
+      <td style="padding:6px 10px;text-align:right;">${cap}</td>
+      <td style="padding:6px 10px;text-align:center;">${mult}</td>
+      <td style="padding:6px 10px;text-align:center;">${mNum}</td>
+    </tr>`;
+  });
+  html += `<tr style="border-top:2px solid #cbd5e0;background:#fefcbf;">
+    <td style="padding:6px 10px;font-weight:bold;color:#744210;">總計</td>
+    <td style="padding:6px 10px;text-align:right;font-weight:bold;color:#744210;">${total.toFixed(2)}</td>
+    <td colspan="2"></td>
+  </tr></table>`;
+  container.innerHTML = html;
+}
+
+// ============================================================
+// Auto-calc: direction from angle
+// ============================================================
+function angleToBearing(deg) {
+  const n = ((deg % 360) + 360) % 360;
+  if (n < 22.5 || n >= 337.5) return '北';
+  if (n < 67.5)  return '東北';
+  if (n < 112.5) return '東';
+  if (n < 157.5) return '東南';
+  if (n < 202.5) return '南';
+  if (n < 247.5) return '西南';
+  if (n < 292.5) return '西';
+  return '西北';
+}
+function updateEqDirection(input) {
+  const a = parseFloat(input.value);
+  const dirEl = input.closest('.eq-item').querySelector('.eq-panel-direction');
+  if (!dirEl) return;
+  if (isNaN(a)) { dirEl.value = ''; return; }
+  dirEl.value = angleToBearing(a) + '-' + angleToBearing(a + 180);
+}
+
+// ============================================================
+// Tab① form helpers
+// ============================================================
+function toggleInfoChange() {
+  const yes = document.querySelector('input[name="info_changed"][value="yes"]').checked;
+  document.getElementById('info-change-desc').style.display = yes ? '' : 'none';
+}
+function toggleSellBack() {
+  const yes = document.querySelector('input[name="sell_back"][value="yes"]').checked;
+  document.getElementById('sell-back-input').style.display = yes ? '' : 'none';
+}
+
+// ============================================================
+// Inspection date conversion
+// ============================================================
+function updateInspectionDate() {
+  const picker = document.getElementById('inspection_date_picker');
+  const hidden = document.getElementById('inspection_date');
+  const display = document.getElementById('inspection_date_display');
+  if (!picker.value) return;
+  const d = new Date(picker.value + 'T12:00:00');
+  const rocYear = d.getFullYear() - 1911;
+  const m = d.getMonth() + 1;
+  const day = d.getDate();
+  const rocStr = `${rocYear}年${m}月${day}日`;
+  hidden.value = rocStr;
+  display.textContent = '民國：' + rocStr;
+}
+function initTodayDate() {
+  const picker = document.getElementById('inspection_date_picker');
+  const today = new Date();
+  const y = today.getFullYear();
+  const m = String(today.getMonth() + 1).padStart(2,'0');
+  const d = String(today.getDate()).padStart(2,'0');
+  picker.value = `${y}-${m}-${d}`;
+  updateInspectionDate();
+}
+
+// ============================================================
+// 發電量 calculations
+// ============================================================
+function rocToDate(year, month, day) {
+  return new Date(parseInt(year) + 1911, parseInt(month) - 1, parseInt(day) || 1);
+}
+function calcDaysAndSunHours() {
+  const sy = document.getElementById('start_year').value;
+  const sm = document.getElementById('start_month').value;
+  const sd = document.getElementById('start_day').value || '1';
+  const ey = document.getElementById('end_year').value;
+  const em = document.getElementById('end_month').value;
+  const ed = document.getElementById('end_day').value;
+  const kwhVal = parseFloat(document.getElementById('actual_kwh').value);
+  const capVal = parseFloat(document.getElementById('install_capacity').value);
+  const resultRow = document.getElementById('days-result-row');
+  const sunInput = document.getElementById('daily_sun_hours');
+  const periodInput = document.getElementById('data_period');
+  const daysInput = document.getElementById('actual_days');
+  if (!sy || !sm || !ey || !em) { resultRow.style.display = 'none'; sunInput.value = ''; return; }
+  const startDate = rocToDate(sy, sm, sd);
+  let endDate = ed ? rocToDate(ey, em, ed) : new Date(parseInt(ey) + 1911, parseInt(em), 0);
+  const totalDays = Math.round((endDate - startDate) / 86400000) + 1;
+  if (totalDays <= 0) { resultRow.style.display = 'none'; return; }
+  const sdTxt = `${sy}年${parseInt(sm)}月${document.getElementById('start_day').value ? parseInt(sd) + '日' : ''}`;
+  const edTxt = ed ? `${ey}年${parseInt(em)}月${parseInt(ed)}日` : `${ey}年${parseInt(em)}月`;
+  const periodText = `${sdTxt}至${edTxt}`;
+  periodInput.value = periodText;
+  daysInput.value = totalDays;
+  document.getElementById('display_period').textContent = periodText;
+  document.getElementById('display_days').textContent = totalDays + ' 天';
+  if (!isNaN(kwhVal) && kwhVal > 0 && !isNaN(capVal) && capVal > 0) {
+    const sunHours = Math.round(kwhVal / totalDays / capVal * 100) / 100;
+    sunInput.value = sunHours;
+    document.getElementById('display_sun_hours').textContent = sunHours.toFixed(2) + ' 小時';
+    document.getElementById('display_formula').textContent =
+      `${kwhVal.toLocaleString()} ÷ ${totalDays} ÷ ${capVal} = ${sunHours.toFixed(2)}`;
+  } else {
+    sunInput.value = '';
+    document.getElementById('display_sun_hours').textContent = '（請先填入發電量與裝置容量）';
+    document.getElementById('display_formula').textContent = '—';
+  }
+  resultRow.style.display = 'block';
+  calcAnnualKwh();
+}
+function calcAnnualKwh() {
+  const cap = parseFloat(document.getElementById('install_capacity').value);
+  const dailySun = parseFloat(document.getElementById('daily_sun_hours').value);
+  const countySun = parseFloat(document.getElementById('county_sun_hours').value);
+  const ownerSun = parseFloat(document.getElementById('owner_sun_hours').value);
+  const box = document.getElementById('annual-compare-box');
+  const textEl = document.getElementById('annual-compare-text');
+  const formulaEl = document.getElementById('annual-compare-formula');
+  const annualEl = document.getElementById('annual_kwh');
+  if (isNaN(cap) || cap <= 0 || isNaN(ownerSun)) { box.style.display = 'none'; annualEl.value = ''; return; }
+  box.style.display = 'block';
+  let useSun, label, useActual;
+  if (!isNaN(dailySun) && !isNaN(countySun)) {
+    if (dailySun >= countySun) {
+      useSun = ownerSun; useActual = true;
+      label = `📊 每日日照時數（${dailySun.toFixed(2)}h）≥ 台電（${countySun.toFixed(2)}h）→ 採用業者預估等效日照時數 ${ownerSun.toFixed(2)}h`;
+    } else {
+      useSun = countySun; useActual = false;
+      label = `📊 台電等效日照時數（${countySun.toFixed(2)}h）> 每日日照時數（${dailySun.toFixed(2)}h）→ 採用台電等效日照時數 ${countySun.toFixed(2)}h`;
+    }
+  } else {
+    useSun = ownerSun; useActual = true;
+    label = `📊 採用業者預估等效日照時數 ${ownerSun.toFixed(2)}h`;
+  }
+  const annual = Math.round(cap * useSun * 365 * 10000) / 10000;
+  textEl.textContent = label;
+  formulaEl.textContent = `計算式：${cap} kW × ${useSun.toFixed(2)}h × 365天 = ${annual.toLocaleString()} 度/年`;
+  annualEl.value = annual;
+  document.getElementById('use_actual_yes').checked = useActual;
+  document.getElementById('use_actual_no').checked = !useActual;
+}
+
+// ============================================================
+// Tab④ module preview
+// ============================================================
+function updateModulePreview() {
+  const eqItems = document.querySelectorAll('.eq-item');
+
+  // Module table
+  const modTable = document.getElementById('module-preview-table');
+  let modHtml = '<tr><th>分群</th><th>品牌</th><th>型號</th><th>種類</th><th>容量(kW)</th></tr>';
+  let hasData = false;
+  eqItems.forEach((item, ei) => {
+    const specs = item.querySelectorAll('.panel-spec-item');
+    const eqCap = parseFloat(item.querySelector('.eq-capacity')?.value || 0);
+    specs.forEach((spec, si) => {
+      const brand = spec.querySelector('.ps-brand')?.value || '';
+      const model = spec.querySelector('.ps-model')?.value || '';
+      const type = spec.querySelector('.ps-crystal-type')?.value || '單晶';
+      const watt = parseFloat(spec.querySelector('.ps-watt')?.value || 0);
+      const cnt = parseInt(spec.querySelector('.ps-count')?.value || 0);
+      const capKw = watt > 0 && cnt > 0 ? (watt / 1000 * cnt).toFixed(2) : (specs.length === 1 ? eqCap : '');
+      // 分群統一顯示設備項目編號（不附規格子編號）
+      modHtml += `<tr><td>#${ei+1}</td><td>${brand}</td><td>${model}</td><td>${type}</td><td>${capKw}</td></tr>`;
+      if (brand || model) hasData = true;
+    });
+  });
+  if (!hasData) modHtml += '<tr><td colspan="5" style="color:#a0aec0;font-style:italic;text-align:center">尚未填寫…</td></tr>';
+  modTable.innerHTML = modHtml;
+
+  // Inverter table
+  const invTable = document.getElementById('inverter-preview-table');
+  let invHtml = '<tr><th>分群</th><th>品牌</th><th>型號</th><th>容量(kW)</th><th>匹配率</th></tr>';
+  let hasInvData = false;
+  eqItems.forEach((item, ei) => {
+    const eqCap = parseFloat(item.querySelector('.eq-capacity')?.value || 0);
+    const invs = item.querySelectorAll('.inv-item');
+    // 計算總變流器容量用於匹配率
+    let totalInvKw = 0;
+    invs.forEach(inv => {
+      const output = parseFloat(inv.querySelector('.inv-output')?.value || 0);
+      const count  = parseInt(inv.querySelector('.inv-count')?.value || 1);
+      totalInvKw += output * count;
+    });
+    const matchR = eqCap > 0 && totalInvKw > 0 ? (eqCap / totalInvKw).toFixed(2) : '';
+    invs.forEach((inv, ii) => {
+      const brand = inv.querySelector('.inv-brand')?.value || '';
+      const model = inv.querySelector('.inv-model')?.value || '';
+      const count = parseInt(inv.querySelector('.inv-count')?.value || 1);
+      const output = parseFloat(inv.querySelector('.inv-output')?.value || 0);
+      const invKw = output * count;
+      const capStr = output && count ? `${output}*${count}=${invKw}` : '';
+      // 分群每列都顯示；匹配率只在第一列顯示
+      const matchDisplay = ii === 0 ? matchR : '';
+      invHtml += `<tr><td>#${ei+1}</td><td>${brand}</td><td>${model}</td><td>${capStr}</td><td>${matchDisplay}</td></tr>`;
+      if (brand || model) hasInvData = true;
+    });
+  });
+  if (!hasInvData) invHtml += '<tr><td colspan="5" style="color:#a0aec0;font-style:italic;text-align:center">尚未填寫…</td></tr>';
+  invTable.innerHTML = invHtml;
+}
+
+// ============================================================
+// Collect all data
+// ============================================================
+function collectData() {
+  const g = id => document.getElementById(id)?.value || '';
+  const r = name => document.querySelector(`input[name="${name}"]:checked`)?.value || '';
+
+  const equipment_items = [];
+  document.querySelectorAll('.eq-item').forEach((item, i) => {
+    // Panel specs
+    const panel_specs = [];
+    item.querySelectorAll('.panel-spec-item').forEach(spec => {
+      panel_specs.push({
+        brand: spec.querySelector('.ps-brand')?.value || '',
+        model: spec.querySelector('.ps-model')?.value || '',
+        watt:  spec.querySelector('.ps-watt')?.value  || '',
+        count: spec.querySelector('.ps-count')?.value || '',
+        crystal_type: spec.querySelector('.ps-crystal-type')?.value || '單晶',
+      });
+    });
+    // Inverters
+    const inverters = [];
+    item.querySelectorAll('.inv-item').forEach(inv => {
+      const hasChg = inv.querySelector('.inv-has-change')?.checked || false;
+      inverters.push({
+        brand:  inv.querySelector('.inv-brand')?.value  || '',
+        model:  inv.querySelector('.inv-model')?.value  || '',
+        count:  inv.querySelector('.inv-count')?.value  || '1',
+        output: inv.querySelector('.inv-output')?.value || '',
+        has_change: hasChg,
+        change: hasChg ? {
+          brand:  inv.querySelector('.inv-chg-brand')?.value  || '',
+          model:  inv.querySelector('.inv-chg-model')?.value  || '',
+          count:  inv.querySelector('.inv-chg-count')?.value  || '1',
+          output: inv.querySelector('.inv-chg-output')?.value || '',
+        } : null,
+      });
+    });
+    // Shade (per item radio group)
+    const shadeYesEl = item.querySelector('input[type=radio][value=yes][name^=shade_eq]');
+    const shadeIssue = shadeYesEl ? shadeYesEl.checked : false;
+    // Time
+    const ampm = item.querySelector('.mr-ampm')?.value || '';
+    const hour = item.querySelector('.mr-hour')?.value || '';
+    const min  = item.querySelector('.mr-min')?.value  || '';
+    const mrTime = (ampm || hour) ? (ampm||'') + (hour ? hour+'時' : '') + (min ? min+'分' : '') : '';
+
+    equipment_items.push({
+      capacity:         item.querySelector('.eq-capacity')?.value || '',
+      multiplier:       item.querySelector('.eq-multiplier')?.value || '',
+      meter_number:     item.querySelector('.eq-meter')?.value || '',
+      meter_brand:      item.querySelector('.eq-meter-brand')?.value || '',
+      meter_model:      item.querySelector('.eq-meter-model')?.value || '',
+      meter_accuracy:   item.querySelector('.eq-meter-accuracy')?.value || '0.5',
+      meter_valid_year: item.querySelector('.eq-meter-year')?.value || '',
+      meter_valid_month:item.querySelector('.eq-meter-month')?.value || '',
+      panel_location:   item.querySelector('.eq-panel-location')?.value || '',
+      panel_landmark:   item.querySelector('.eq-panel-landmark')?.value || '',
+      panel_angle:      item.querySelector('.eq-panel-angle')?.value || '',
+      panel_direction:  item.querySelector('.eq-panel-direction')?.value || '',
+      panel_tilt:       item.querySelector('.eq-panel-tilt')?.value || '',
+      shade_issue:      shadeIssue,
+      panel_specs,
+      inverters,
+      inverter_count:   item.querySelector('.eq-inv-count')?.value || '',
+      ac_box_count:     item.querySelector('.eq-ac-box')?.value || '',
+      dc_box_count:     item.querySelector('.eq-dc-box')?.value || '',
+      elec_location:    item.querySelector('.eq-elec-location')?.value || '',
+      mr_mode:          item.querySelector('.mr-mode')?.value || '109',
+      mr_value:         item.querySelector('.mr-value')?.value || '',
+      mr_time:          mrTime,
+    });
+  });
+
+  const building_types = [];
+  document.querySelectorAll('input[name="building_type"]:checked').forEach(el => building_types.push(el.value));
+
+  return {
+    applicant:      g('applicant'),
+    site_name:      g('site_name'),
+    address:        g('address'),
+    site_number:    g('site_number'),
+    building_name:  g('building_name'),
+    inspection_type: r('inspection_type'),
+    representative: g('representative'),
+    inspector:      g('inspector'),
+    inspection_date: g('inspection_date'),
+    info_changed:   r('info_changed') === 'yes',
+    info_changed_desc: g('info_changed_desc'),
+    grid_number:    g('grid_number'),
+    connection_type: g('connection_type'),
+    solar_type:     r('solar_type'),
+    building_types,
+    meter_location: g('meter_location'),
+    sell_back:      r('sell_back') === 'yes',
+    sell_back_value: g('sell_back_value'),
+    equipment_items,
+    maintenance_company:   g('maintenance_company'),
+    maintenance_frequency: g('maintenance_frequency'),
+    goodness_rate:  g('goodness_rate'),
+    install_capacity: g('install_capacity'),
+    data_period:    g('data_period'),
+    actual_days:    g('actual_days'),
+    actual_kwh:     g('actual_kwh'),
+    daily_sun_hours: g('daily_sun_hours'),
+    county:         g('county'),
+    county_sun_hours: g('county_sun_hours'),
+    owner_sun_hours: g('owner_sun_hours'),
+    use_actual_data: r('use_actual_data') === 'yes',
+    annual_kwh:     g('annual_kwh'),
+    shared_meter: document.querySelector('.eq-item .eq-shared-meter')?.checked || false,
+  };
+}
+
+// ============================================================
+// Generate report
+// ============================================================
+function generateReport() {
+  const data = collectData();
+  if (!data.applicant || !data.site_name) {
+    alert('請至少填寫「申請人」和「案場名稱」後再產生報告。');
+    goTab(0); return;
+  }
+  const overlay = document.getElementById('loading-overlay');
+  overlay.classList.add('show');
+  setTimeout(() => {
+    const text = generateReportText(data);
+    document.getElementById('report-text-content').textContent = text;
+    overlay.classList.remove('show');
+    const rep = document.getElementById('report-overlay');
+    rep.style.display = 'flex';
+    rep.scrollTop = 0;
+  }, 300);
+}
+
+// ============================================================
+// County suffix helper（台中市不加「縣」，已有縣/市結尾不重複）
+// ============================================================
+function formatCounty(county) {
+  if (!county) return '';
+  return /[縣市]$/.test(county) ? county : county + '縣';
+}
+
+// ============================================================
+// Report text generation
+// ============================================================
+function generateReportText(d) {
+  const cb = v => v ? '■' : '□';
+  const L = [];
+  const eqs = d.equipment_items || [];
+  const sType = d.solar_type || '屋頂型';
+
+  L.push('再生能源憑證設備現場查核紀錄表');
+  L.push('');
+
+  // 一、基本資料
+  L.push('一、基本資料');
+  L.push('');
+  L.push('申 請 人：' + d.applicant);
+  L.push('案場名稱：' + d.site_name);
+  L.push('場    址：' + d.address);
+  L.push('案場編號：' + (d.site_number || '___'));
+  L.push('');
+  const itype = d.inspection_type || '初次設備查核';
+  L.push('查核類別：' + ['初次設備查核','設備追蹤查核','複查'].map(t=>`${cb(itype===t)}${t}`).join('　'));
+  L.push('');
+  L.push('查核範圍：');
+  L.push('  設備項目　裝置容量(kW)　變比倍率　計量瓦時計表號');
+  const firstEqD = eqs[0] || {};
+  let totalCap = 0;
+  eqs.forEach((eq, i) => {
+    const c = parseFloat(eq.capacity || 0) || 0;
+    totalCap += c;
+    const multD  = (d.shared_meter && i > 0) ? (firstEqD.multiplier   || '') : (eq.multiplier   || '');
+    const meterD = (d.shared_meter && i > 0) ? (firstEqD.meter_number || '') : (eq.meter_number || '');
+    L.push(`  #${i+1}　　　　${eq.capacity||''}　　　　　${multD}　　　${meterD}`);
+  });
+  L.push(`  總計　　　${totalCap.toFixed(2)}kW`);
+  L.push('');
+  L.push('基本資料是否變更：' + cb(!d.info_changed) + '否；' + cb(d.info_changed) + '是' +
+    (d.info_changed && d.info_changed_desc ? '，如下：\n  ' + d.info_changed_desc : ''));
+  L.push('主要受查核代表人員及職稱：' + d.representative);
+  L.push('查核人員：' + d.inspector);
+  L.push('查核日期：' + d.inspection_date);
+  L.push('');
+
+  // 二、查核項目
+  L.push('二、查核項目及查核結果');
+  L.push('');
+  L.push('(一) 再生能源憑證設備類型與平面配置');
+  L.push('');
+  ['1.1確認設備能源類型','1.2確認設備併聯類型','1.3確認設備平面配置'].forEach(lbl => {
+    L.push(`  ${lbl}　■是　□否　□不適用`);
+  });
+  L.push('');
+  L.push('查核結果說明：');
+  L.push('');
+
+  const bName = d.building_name || '';
+  const addr = d.address || '';
+  const locDesc = bName ? bName + '（' + addr + '）' : addr;
+  L.push('1.1確認本次申請案廠為' + sType + '太陽能電廠，設置於' + locDesc + (sType==='屋頂型'?'大樓屋頂上。':'。'));
+
+  const conn = d.connection_type || '轉供';
+  const gNum = d.grid_number || '';
+  if (conn==='轉供') L.push('1.2確認案場與台電電號' + gNum + '處併聯，經台電電網轉供與使用人。');
+  else if (conn==='餘電躉售') L.push('1.2確認案場與台電電號' + gNum + '處併聯，多餘電力採餘電躉售方式售予台電。');
+  else L.push('1.2確認案場與台電電號' + gNum + '處併聯，採自發自用方式使用。');
+
+  L.push('1.3申請案廠為' + sType + '太陽光電廠，其平面設備配置分別說明如下：');
+  L.push('➤　本案廠太陽能面板配置說明如下：');
+  eqs.forEach((eq, i) => {
+    const totalPanels = (eq.panel_specs || []).reduce((s, ps) => s + (parseInt(ps.count)||0), 0);
+    L.push(`　　設備項目#${i+1}太陽能面板設有${totalPanels||''}片，設置於${eq.panel_location||''}；`);
+  });
+  L.push('➤　電氣設備相關配置說明如下：');
+  eqs.forEach((eq, i) => {
+    const dc = eq.dc_box_count || '';
+    const ac = eq.ac_box_count || '';
+    const invCnt = eq.inverter_count || '';
+    const elecLoc = eq.elec_location || eq.panel_location || '';
+    const parts = [];
+    if (dc && parseInt(dc) > 0) parts.push(`直流箱(${dc}具)`);
+    parts.push(`變流器(${invCnt}具)`);
+    if (ac && parseInt(ac) > 0) parts.push(`交流箱(${ac}具)`);
+    const lastPart = parts.pop();
+    const joined = parts.length ? parts.join('、') + '及' + lastPart : lastPart;
+    L.push(`　　設備項目#${i+1}設有${joined}設置於${elecLoc}；`);
+  });
+  L.push('➤　併網表箱設置於' + (d.meter_location || '') + '。');
+  L.push('');
+
+  // (二)
+  L.push('(二) 再生能源憑證設備確認');
+  L.push('');
+  L.push('  2.3.憑證電量計量瓦時計計讀值');
+  if (d.shared_meter) {
+    const eq0 = eqs[0] || {};
+    L.push(`  #1瓦時計讀值　模式: ${eq0.mr_mode||'109'}　讀值：${eq0.mr_value||''}`);
+  } else {
+    eqs.forEach((eq, i) => {
+      L.push(`  #${i+1}瓦時計讀值　模式: ${eq.mr_mode||'109'}　讀值：${eq.mr_value||''}`);
+    });
+  }
+  L.push('  2.4餘電躉售瓦時計讀值（餘電躉售者適用）');
+  L.push('');
+  L.push('查核結果說明：');
+  L.push('');
+  L.push('2.1、設備配置');
+  L.push('2.1.1、經確認發電設備符合設備登記資料');
+  L.push('');
+  L.push('➤　太陽能面板設備說明如下：');
+  eqs.forEach((eq, i) => {
+    const specs = eq.panel_specs || [];
+    const dir = eq.panel_direction || '';
+    const tilt = eq.panel_tilt || '';
+    const shTxt = eq.shade_issue ? '有遮陰問題' : '無遮陰問題';
+    const landmark = eq.panel_landmark || '';
+    const dirPart = landmark ? `沿${landmark}朝${dir}方向` : (dir ? `朝${dir}方向` : '');
+    if (specs.length === 0) {
+      L.push(`　　設備項目#${i+1}，太陽能面板設備資料未填寫。`);
+    } else if (specs.length === 1) {
+      const ps = specs[0];
+      const wKw = parseFloat(ps.watt||0) / 1000;
+      const cnt = parseInt(ps.count||0);
+      const capKw = wKw > 0 && cnt > 0 ? (wKw * cnt).toFixed(2) : eq.capacity || '';
+      const wStr = wKw > 0 ? wKw + 'kW' : (ps.watt ? ps.watt + 'W' : '');
+      L.push(`　　設備項目#${i+1}，太陽能面板為${ps.brand||''}公司之${ps.model||''}，其裝置容量為${wStr}*${cnt}片=${capKw}kW，屬於${sType}，${dirPart}，仰角約${tilt}度，${shTxt}；`);
+    } else {
+      let desc = `　　設備項目#${i+1}，太陽能面板包含多組規格：`;
+      specs.forEach((ps, si) => {
+        const wKw = parseFloat(ps.watt||0) / 1000;
+        const cnt = parseInt(ps.count||0);
+        const capKw = wKw > 0 && cnt > 0 ? (wKw * cnt).toFixed(2) : '';
+        desc += `${ps.brand||''}公司之${ps.model||''} ${ps.watt||''}W×${cnt}片=${capKw}kW${si < specs.length-1 ? '；' : '。'}`;
+      });
+      desc += `均屬於${sType}，${dirPart}，仰角約${tilt}度，${shTxt}；`;
+      L.push(desc);
+    }
+  });
+  L.push('');
+  L.push('➤　變流器確認說明如下：');
+  eqs.forEach((eq, i) => {
+    const invs = eq.inverters || [];
+    let invTot = 0;
+    let parts = [];
+    invs.forEach(inv => {
+      const c = parseInt(inv.count||0)||0;
+      invTot += c;
+      parts.push(`變流器為${inv.brand||''}公司所生產${inv.model||''}，數量為${inv.count||''}具，其單機AC額定輸出為${inv.output||''}kW`);
+    });
+    L.push(`　　設備項目#${i+1}，${parts.join('；')}；共計${invTot}具。`);
+    // 設備變更說明
+    invs.forEach(inv => {
+      if (inv.has_change && inv.change) {
+        const chg = inv.change;
+        const sameBrand = (inv.brand||'').trim() === (chg.brand||'').trim();
+        const origOut = parseFloat(inv.output||0);
+        const chgOut  = parseFloat(chg.output||0);
+        if (!sameBrand) {
+          L.push('於查核當日發現其中有' + (chg.count||'') + '具變更為由' + (chg.brand||'') + '公司所生產' + (chg.model||'') +
+            '，其單機AC額定輸出為' + (chg.output||'') + 'kW，據業者解釋因原機型已停產，故進行更換，另提供再生能源憑證設備變更聲明書，並附有公司及負責人之大小章以資聲明備查。');
+        } else if (chgOut > origOut) {
+          L.push('於查核當日發現其中有' + (chg.count||'') + '具變更為' + (chg.model||'') +
+            '，據業者解釋因原機型已停產，故以同廠牌較大輸出功率之新款機型進行更換。');
+        } else {
+          L.push('於查核當日發現其中有' + (chg.count||'') + '具變更為' + (chg.model||'') +
+            '，據業者解釋因原機型已停產，故以同廠牌同輸出功率之新款機型進行更換。');
+        }
+      }
+    });
+  });
+  L.push('2.1.2、確認發電設備依照單線圖正常運作。');
+  L.push('2.1.3、經查現場無其他發電設備，確認設備未與其他非再生能源發電設備併聯。');
+  L.push('');
+
+  // 2.2 電量計量設備（逐一列出各設備項目的電表，相同表號或空電表去重）
+  L.push('2.2、電量計量設備');
+  L.push('2.2.1、電量計量設備說明如下：');
+  const seenMeters = new Set();
+  eqs.forEach((eq, i) => {
+    const mNum = eq.meter_number || '';
+    const mBrand = eq.meter_brand || '';
+    const mModel = eq.meter_model || '';
+    // 沒有電表廠牌且沒有表號則跳過（該設備項目無獨立電表）
+    if (!mBrand && !mModel && !mNum) return;
+    const key = mNum || `${mBrand}_${mModel}`;
+    if (seenMeters.has(key)) return; // 相同電表只輸出一次
+    seenMeters.add(key);
+    L.push(`本案電量瓦時計(電表)使用${mBrand}公司之${mModel}，表號${mNum}，準確度為${eq.meter_accuracy||'0.5'}級，有效檢定期限至${eq.meter_valid_year||''}年${eq.meter_valid_month||''}月；`);
+  });
+  L.push('2.2.2、本案變比倍率以台電電表代碼008設定數值為準，變比倍率為' + (firstEqD.multiplier||'') + '倍。');
+  L.push('');
+
+  // 2.3 讀值
+  L.push('2.3、憑證電量計量瓦時計讀值');
+  if (d.shared_meter) {
+    // 共用電表：只輸出設備項目#1的讀值
+    const eq0 = eqs[0] || {};
+    if (eq0.mr_value) {
+      const rt = eq0.mr_time ? ' ' + eq0.mr_time : '';
+      L.push(`本案電量瓦時計(表號${eq0.meter_number||''})代碼${eq0.mr_mode||'109'}於${d.inspection_date||''}${rt}累計發電量之讀值為${eq0.mr_value}度。`);
+    }
+  } else {
+    eqs.forEach((eq, i) => {
+      if (!eq.mr_value) return;
+      const rt = eq.mr_time ? ' ' + eq.mr_time : '';
+      L.push(`本案電量瓦時計(表號${eq.meter_number||''})代碼${eq.mr_mode||'109'}於${d.inspection_date||''}${rt}累計發電量之讀值為${eq.mr_value}度。`);
+    });
+  }
+  L.push('');
+  if (d.sell_back) {
+    L.push('2.4、本案有餘電躉售，讀值為' + (d.sell_back_value||'') + '度。');
+  } else {
+    L.push('2.4、本案無餘電躉售，故不適用。');
+  }
+  L.push('');
+
+  // (三)
+  L.push('(三) 再生能源憑證設備運作確認及電量查證');
+  L.push('');
+  const gRate = d.goodness_rate || '100';
+  const annKwh = d.annual_kwh || '';
+  L.push('  3.1再生能源設備維運管理確認');
+  L.push('  3.1.1維運管理紀錄');
+  L.push('  3.1.2設備妥善率：妥善率：' + gRate + '％');
+  L.push('  3.2再生能源設備發電量確認（轉供者適用）');
+  L.push('  3.2.1歷史發電量數據資料確認');
+  L.push('  3.2.2年度電量評估');
+  L.push('  年發電量：' + annKwh + '度/年');
+  L.push('');
+  L.push('查核結果說明：');
+  L.push('');
+  L.push('3.1、再生能源設備維運管理確認');
+  L.push('3.1.1、維運管理紀錄');
+  const mCo = d.maintenance_company || '';
+  const mFr = d.maintenance_frequency || '一季';
+  L.push('經現場確認太陽能光電系統維運保養契約，其相關維運由' + mCo + '為主要辦理，各項保養項目（清洗、維護、檢查等）之頻率均為' + mFr + '執行一次。');
+  L.push('');
+  L.push('3.1.2、設備妥善率');
+  L.push('經申請人說明，太陽能發電設備維護作業無須停機執行，其發電日數為365天，故妥善率為' + gRate + '%。');
+  L.push('');
+  L.push('3.2、再生能源設備發電量確認');
+  const instCap = d.install_capacity || '';
+  const datPer = d.data_period || '';
+  const actDays = d.actual_days || '365';
+  const actKwh = d.actual_kwh || '';
+  const dailySun = d.daily_sun_hours || '';
+  const county = d.county || '';
+  const cntySun = d.county_sun_hours || '';
+  const ownSun = d.owner_sun_hours || '';
+  const useAct = d.use_actual_data;
+  L.push('3.2.1、歷史發電量數據資料確認');
+  L.push('本次申請案場之裝置容量為' + instCap + 'kW，由業者提供之發電量監控資料（' + datPer + '），' + actDays + '天實際發電量為' + actKwh + '度，換算每日有效日照時數為' + dailySun + '小時。');
+  L.push('');
+  L.push('3.2.2、年度電量評估');
+  const countyFmt = formatCounty(county);
+  if (useAct) {
+    L.push('由業者提供之發電量監控資料換算出實際每日有效日照時數為' + dailySun + '小時。業者所提供之年預估發電量，有效日照時數為' + ownSun + '小時，實際平均發電時數優於台電提供之' + countyFmt + '等效日照時數' + cntySun + '小時，採用業者所提供之資料，評估年發電量為' + annKwh + '度。');
+  } else {
+    L.push('由業者提供之發電量監控資料換算出實際每日有效日照時數為' + dailySun + '小時，低於台電提供之' + countyFmt + '等效日照時數' + cntySun + '小時，依台電提供之等效日照時數計算，評估年發電量為' + annKwh + '度。');
+  }
+  L.push('');
+
+  // (四)
+  L.push('(四) 其他相關設備設置情況');
+  L.push('');
+  const anyShade = eqs.some(eq => eq.shade_issue);
+  L.push('查核結果說明：');
+  L.push('');
+  L.push('4.1太陽能案場補充確認事項（太陽能適用）');
+  L.push('4.1.1 太陽能模組設置情形說明');
+  L.push('(1) 太陽光電模組設置');
+  L.push('');
+  L.push('  分群　| 品牌　　　　| 型號　　　　　　　| 種類 | 容量(kW)');
+  L.push('  ' + '-'.repeat(60));
+  eqs.forEach((eq, ei) => {
+    const specs = eq.panel_specs || [];
+    const eqCap = parseFloat(eq.capacity||0);
+    if (specs.length === 0) {
+      L.push(`  #${ei+1}　　| —　　　　　　| —　　　　　　　　| —　　| ${eq.capacity||''}`);
+    } else {
+      specs.forEach((ps, si) => {
+        const wKw = parseFloat(ps.watt||0) / 1000;
+        const cnt = parseInt(ps.count||0);
+        const capKw = wKw > 0 && cnt > 0 ? (wKw * cnt).toFixed(2) : (specs.length===1 ? eqCap : '');
+        // 分群統一顯示設備項目編號（不附規格子編號）
+        L.push(`  #${ei+1}　　| ${ps.brand||''} | ${ps.model||''} | ${ps.crystal_type||'單晶'} | ${capKw}`);
+      });
+    }
+  });
+  L.push('');
+  L.push('(2) 變流器參數：');
+  L.push('');
+  L.push('  分群　| 品牌　　　　| 型號　　　　　　　| 容量(kW) | 匹配率');
+  L.push('  ' + '-'.repeat(60));
+  eqs.forEach((eq, ei) => {
+    const eqCap = parseFloat(eq.capacity||0);
+    const invs = eq.inverters || [];
+    // 計算該設備項目的變流器總容量（用於匹配率）
+    const totalInvKw = invs.reduce((sum, inv) => {
+      return sum + parseFloat(inv.output||0) * (parseInt(inv.count||1)||1);
+    }, 0);
+    const matchR = eqCap > 0 && totalInvKw > 0 ? (eqCap / totalInvKw).toFixed(2) : '';
+    invs.forEach((inv, ii) => {
+      const invKw = parseFloat(inv.output||0) * (parseInt(inv.count||1)||1);
+      const capStr = inv.output && inv.count ? `${inv.output}*${inv.count}=${invKw}` : '';
+      // 分群每列都顯示；匹配率只在第一列顯示
+      const matchDisplay = ii === 0 ? matchR : '';
+      L.push(`  #${ei+1}　　| ${inv.brand||''} | ${inv.model||''} | ${capStr} | ${matchDisplay}`);
+    });
+  });
+
+  return L.join('\n');
+}
+
+// ============================================================
+// Copy report
+// ============================================================
+function copyReportText() {
+  const text = document.getElementById('report-text-content').textContent;
+  const btn = document.getElementById('btn-copy-report');
+  const doSuccess = () => {
+    btn.textContent = '✅ 已複製！';
+    btn.style.background = '#1e8449';
+    setTimeout(() => { btn.textContent = '📋 複製全文'; btn.style.background = '#27ae60'; }, 2000);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(doSuccess).catch(() => fallbackCopy(text, doSuccess));
+  } else {
+    fallbackCopy(text, doSuccess);
+  }
+}
+function fallbackCopy(text, cb) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0;';
+  document.body.appendChild(ta);
+  ta.focus(); ta.select();
+  try { document.execCommand('copy'); if (cb) cb(); } catch(e) {}
+  document.body.removeChild(ta);
+}
+
+// ============================================================
+// Init
+// ============================================================
+updateUI();
+initTodayDate();
+addEquipment(); // Create first equipment item on load
+</script>
+</body>
+</html>
